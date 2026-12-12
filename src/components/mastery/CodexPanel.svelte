@@ -262,7 +262,7 @@
           data-codex-faction={faction.key}
           data-active={factionFilter === faction.key || undefined}
           class:active={factionFilter === faction.key}
-          on:click={() => (factionFilter = faction.key)}>{faction.label}</button
+          on:click={() => (factionFilter = faction.key)}>{$tr(faction.labelKey)}</button
         >
       {/each}
     </div>

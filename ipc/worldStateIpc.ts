@@ -9,7 +9,8 @@ import type { NotificationKind } from "../config/shared/notifications";
 import { withScope } from "../services/logger";
 import { dispatch } from "../services/notificationChannels";
 import * as worldStateParser from "../services/worldStateParser";
-import { withWorldLabels } from "../services/worldLabels";
+import { buildWorldLabels, withWorldLabels } from "../services/worldLabels";
+import { mainMessage } from "./overlayI18n";
 import { normalizeErrorMessage } from "../config/shared/errors";
 import { durationMsFromSeconds } from "../config/shared/numeric";
 import { missionTypeMatches } from "../config/shared/missionTypes";
@@ -76,6 +77,37 @@ function bool(value: unknown): boolean | null {
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Notifications read like the world tab: DE's own words for places, moods and
+// mission types, and the catalogue for the rest. Built only when one fires.
+function worldLabeler(state: unknown): (english: string) => string {
+  let labels: Record<string, string> | null | undefined;
+  return (english) => {
+    if (labels === undefined) labels = buildWorldLabels(state);
+    return labels?.[english] ?? english;
+  };
+}
+
+function cycleTitle(place: string): string {
+  return mainMessage("world.notify.cycleTitle", "{place} Cycle", { place });
+}
+
+function cycleWord(state: "day" | "night" | "warm" | "cold" | "vome" | "fass"): string {
+  switch (state) {
+    case "day":
+      return mainMessage("world.cycle.day", "Day");
+    case "night":
+      return mainMessage("world.cycle.night", "Night");
+    case "warm":
+      return mainMessage("world.cycle.warm", "Warm");
+    case "cold":
+      return mainMessage("world.cycle.cold", "Cold");
+    case "vome":
+      return mainMessage("world.cycle.vome", "Vome");
+    case "fass":
+      return mainMessage("world.cycle.fass", "Fass");
+  }
 }
 
 function parseIsoMs(value: unknown): number | null {
@@ -225,7 +257,8 @@ const SHOW_TOAST_SCRIPT = [
   TOAST_MANAGER_TYPE_LOAD,
   "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null",
   "$x = New-Object Windows.Data.Xml.Dom.XmlDocument",
-  "$x.LoadXml((Get-Content -LiteralPath $XmlPath -Raw))",
+  // Windows PowerShell reads a BOM-less file in the ANSI code page, not UTF-8.
+  "$x.LoadXml((Get-Content -LiteralPath $XmlPath -Raw -Encoding UTF8))",
   "$t = [Windows.UI.Notifications.ToastNotification]::new($x)",
   "$t.Tag = $Tag",
   "$t.Group = $Group",
@@ -478,16 +511,24 @@ function maybeNotifyWorldEvents(state: unknown): void {
 
   const stateRecord = asRecord(state) ?? {};
   const voidTrader = asRecord(stateRecord.voidTrader) ?? {};
+  const label = worldLabeler(state);
 
   if (!prev.baroActive && next.baroActive) {
     const location = str(voidTrader.location) || "Relay";
-    sendDesktopNotification("Baro Ki'Teer Arrived", `Now available at ${location}.`);
+    sendDesktopNotification(
+      mainMessage("world.notify.baroArrived", "Baro Ki'Teer Arrived"),
+      mainMessage("world.notify.baroAt", "Now available at {location}.", {
+        location: label(location),
+      }),
+    );
   }
 
   if (prev.varziaExpiry && next.varziaExpiry && prev.varziaExpiry !== next.varziaExpiry) {
     sendDesktopNotification(
-      "Prime Resurgence Rotation Updated",
-      `New rotation at ${next.varziaLocation || "Varzia"}.`,
+      mainMessage("world.notify.varziaRotation", "Prime Resurgence Rotation Updated"),
+      mainMessage("world.notify.varziaAt", "New rotation at {location}.", {
+        location: label(next.varziaLocation || "Varzia"),
+      }),
     );
   }
 
@@ -500,53 +541,67 @@ function maybeNotifyWorldEvents(state: unknown): void {
     duviri: false,
   };
 
+  const dayNight = (v: boolean | string) =>
+    mainMessage("world.notify.stateBegun", "{state} has begun.", {
+      state: v ? cycleWord("day") : cycleWord("night"),
+    });
   type CycleValue = boolean | string | null;
   const transitions: Array<{
     enabled: boolean;
     prevVal: CycleValue;
     nextVal: CycleValue;
-    title: string;
+    place: string;
     body: (v: boolean | string) => string;
   }> = [
     {
       enabled: !!cycleAlerts.earth,
       prevVal: prev.earthIsDay,
       nextVal: next.earthIsDay,
-      title: "Earth Cycle",
-      body: (v) => (v ? "Day has begun." : "Night has begun."),
+      place: "Earth",
+      body: dayNight,
     },
     {
       enabled: !!cycleAlerts.cetus,
       prevVal: prev.cetusIsDay,
       nextVal: next.cetusIsDay,
-      title: "Cetus Cycle",
-      body: (v) => (v ? "Day has begun." : "Night has begun."),
+      place: "Cetus",
+      body: dayNight,
     },
     {
       enabled: !!cycleAlerts.vallis,
       prevVal: prev.vallisIsWarm,
       nextVal: next.vallisIsWarm,
-      title: "Orb Vallis Cycle",
-      body: (v) => (v ? "Warm cycle has begun." : "Cold cycle has begun."),
+      place: "Orb Vallis",
+      body: (v) =>
+        mainMessage("world.notify.cycleBegun", "{state} cycle has begun.", {
+          state: v ? cycleWord("warm") : cycleWord("cold"),
+        }),
     },
     {
       enabled: !!cycleAlerts.cambion,
       prevVal: prev.cambionActive,
       nextVal: next.cambionActive,
-      title: "Cambion Drift Cycle",
-      body: (v) => `${v ? String(v).toUpperCase() : "Unknown"} cycle has begun.`,
+      place: "Cambion Drift",
+      body: (v) =>
+        mainMessage("world.notify.cycleBegun", "{state} cycle has begun.", {
+          state:
+            v === "fass" || v === "vome" ? cycleWord(v) : mainMessage("common.unknown", "Unknown"),
+        }),
     },
     {
       enabled: !!cycleAlerts.duviri,
       prevVal: prev.duviriState,
       nextVal: next.duviriState,
-      title: "Duviri Cycle",
-      body: (v) => `${v ? capitalize(String(v)) : "Unknown"} mood has begun.`,
+      place: "Duviri",
+      body: (v) =>
+        mainMessage("world.notify.moodBegun", "{state} mood has begun.", {
+          state: v ? label(capitalize(String(v))) : mainMessage("common.unknown", "Unknown"),
+        }),
     },
   ];
   for (const t of transitions) {
     if (t.enabled && t.prevVal !== null && t.nextVal !== null && t.prevVal !== t.nextVal) {
-      sendDesktopNotification(t.title, t.body(t.nextVal));
+      sendDesktopNotification(cycleTitle(label(t.place)), t.body(t.nextVal));
     }
   }
 
@@ -587,9 +642,14 @@ function maybeNotifyWorldEvents(state: unknown): void {
       });
 
       if (matches) {
-        const spLabel = isHard ? " (Steel Path)" : "";
-        const nodeLabel = node || "Unknown Node";
-        sendDesktopNotification("Fissure Alert", `${tier} ${missionType}${spLabel} - ${nodeLabel}`);
+        const spLabel = isHard ? ` (${mainMessage("common.steelPath", "Steel Path")})` : "";
+        const nodeLabel = node
+          ? label(node)
+          : mainMessage("overlay.arbi.unknownNode", "Unknown node");
+        sendDesktopNotification(
+          mainMessage("world.notify.fissure", "Fissure Alert"),
+          `${label(tier)} ${label(missionType)}${spLabel} - ${nodeLabel}`,
+        );
       }
     }
   }
@@ -614,39 +674,52 @@ function checkPreCycleNotifications(state: unknown): void {
 
   const snap = _worldNotificationSnapshot ?? buildNotificationSnapshot(state);
 
-  const upcomingCycles: { key: string; enabled: boolean; expiry: string | null; label: string }[] =
-    [
-      {
-        key: "earth",
-        enabled: !!cycleAlerts.earth,
-        expiry: snap.earthExpiry,
-        label: snap.earthIsDay ? "Night" : "Day",
-      },
-      {
-        key: "cetus",
-        enabled: !!cycleAlerts.cetus,
-        expiry: snap.cetusExpiry,
-        label: snap.cetusIsDay ? "Night" : "Day",
-      },
-      {
-        key: "vallis",
-        enabled: !!cycleAlerts.vallis,
-        expiry: snap.vallisExpiry,
-        label: snap.vallisIsWarm ? "Cold" : "Warm",
-      },
-      {
-        key: "cambion",
-        enabled: !!cycleAlerts.cambion,
-        expiry: snap.cambionExpiry,
-        label: snap.cambionActive === "fass" ? "VOME" : "FASS",
-      },
-      {
-        key: "duviri",
-        enabled: !!cycleAlerts.duviri,
-        expiry: snap.duviriExpiry,
-        label: snap.duviriState ? capitalize(snap.duviriState) : "Unknown",
-      },
-    ];
+  const label = worldLabeler(state);
+  const upcomingCycles: {
+    key: string;
+    enabled: boolean;
+    expiry: string | null;
+    place: string;
+    state: string;
+  }[] = [
+    {
+      key: "earth",
+      enabled: !!cycleAlerts.earth,
+      expiry: snap.earthExpiry,
+      place: "Earth",
+      state: snap.earthIsDay ? cycleWord("night") : cycleWord("day"),
+    },
+    {
+      key: "cetus",
+      enabled: !!cycleAlerts.cetus,
+      expiry: snap.cetusExpiry,
+      place: "Cetus",
+      state: snap.cetusIsDay ? cycleWord("night") : cycleWord("day"),
+    },
+    {
+      key: "vallis",
+      enabled: !!cycleAlerts.vallis,
+      expiry: snap.vallisExpiry,
+      place: "Orb Vallis",
+      state: snap.vallisIsWarm ? cycleWord("cold") : cycleWord("warm"),
+    },
+    {
+      key: "cambion",
+      enabled: !!cycleAlerts.cambion,
+      expiry: snap.cambionExpiry,
+      place: "Cambion Drift",
+      state: snap.cambionActive === "fass" ? cycleWord("vome") : cycleWord("fass"),
+    },
+    {
+      key: "duviri",
+      enabled: !!cycleAlerts.duviri,
+      expiry: snap.duviriExpiry,
+      place: "Duviri",
+      state: snap.duviriState
+        ? label(capitalize(snap.duviriState))
+        : mainMessage("common.unknown", "Unknown"),
+    },
+  ];
 
   for (const c of upcomingCycles) {
     if (!c.enabled || !c.expiry) continue;
@@ -657,10 +730,17 @@ function checkPreCycleNotifications(state: unknown): void {
     if (remaining > 0 && remaining <= leadMs && !_cyclePreNotified.has(preKey)) {
       _cyclePreNotified.add(preKey);
       const mins = Math.ceil(remaining / 60_000);
-      const cycleName = capitalize(c.key);
       sendDesktopNotification(
-        `${cycleName} Cycle`,
-        `${c.label} in ~${mins} min${mins !== 1 ? "s" : ""}.`,
+        cycleTitle(label(c.place)),
+        mins === 1
+          ? mainMessage("world.notify.inMinute", "{state} in ~{mins} min.", {
+              state: c.state,
+              mins,
+            })
+          : mainMessage("world.notify.inMinutes", "{state} in ~{mins} mins.", {
+              state: c.state,
+              mins,
+            }),
       );
     }
     // Evict old entries to prevent memory growth

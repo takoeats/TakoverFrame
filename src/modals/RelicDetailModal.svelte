@@ -15,6 +15,7 @@
   import DetailModalBase from "./DetailModalBase.svelte";
   import RelicViewSwitch from "./RelicViewSwitch.svelte";
   import { tr, type MessageKey } from "../lib/i18n.js";
+  import { rarityLabel } from "../lib/dropDisplay.js";
   import { simpleRelicFor } from "../lib/relic/relicView.js";
   import {
     computeSquadEV,
@@ -353,7 +354,8 @@
               class="relic-reward-rarity inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold {rarityClass(
                 reward.rarity,
               )}"
-              title={reward.rarity}>{reward.rarity?.charAt(0) || "?"}</span
+              title={reward.rarity ? rarityLabel(reward.rarity, $tr) : undefined}
+              >{reward.rarity?.charAt(0) || "?"}</span
             >
             <span class="flex min-w-0 items-center gap-1.5">
               <span

@@ -2,6 +2,7 @@ import { assertMainRendererSender, handleAuthorized } from "./ipcSecurity";
 import { sendDesktopNotificationRaw } from "./worldStateIpc";
 import { dispatch } from "../services/notificationChannels";
 import { INVENTORY_SELECTION_COMPLETE } from "../config/shared/ipcChannels";
+import { mainMessage } from "./overlayI18n";
 
 const MAX_NAME_CHARS = 64;
 const MAX_OWNED = 10_000;
@@ -31,10 +32,17 @@ export function register(): void {
     (_event, payload: unknown) => {
       const parsed = parsePayload(payload);
       if (!parsed) return false;
-      // English on purpose: the body is kept in the notification history, which
-      // a language switch must not rewrite.
-      const title = "Bulk sell selection complete";
-      const body = `${parsed.name}: all ${parsed.owned} items owned`;
+      // The history keeps the entry in the language it was written in, as the
+      // trade toasts already do.
+      const title = mainMessage("inventory.selectionCompleteTitle", "Bulk sell selection complete");
+      const body = mainMessage(
+        "inventory.selectionCompleteBody",
+        "{name}: all {owned} items owned",
+        {
+          name: parsed.name,
+          owned: parsed.owned,
+        },
+      );
       // Kept on the raw sender's default "app" history kind, which also records the entry.
       dispatch({ source: "inventorySelections", title, body }, () =>
         sendDesktopNotificationRaw(title, body),

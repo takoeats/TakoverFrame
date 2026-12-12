@@ -347,7 +347,7 @@ describe("world state desktop notifications", () => {
 
     registerWorldStateHandler();
     await vi.advanceTimersByTimeAsync(75_000);
-    expect(sent).toEqual([{ title: "Vallis Cycle", body: "Warm in ~3 mins." }]);
+    expect(sent).toEqual([{ title: "Orb Vallis Cycle", body: "Warm in ~3 mins." }]);
     await vi.advanceTimersByTimeAsync(165_000);
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual({ title: "Orb Vallis Cycle", body: "Warm cycle has begun." });

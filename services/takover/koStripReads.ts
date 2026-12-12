@@ -18,6 +18,8 @@ const LINE_GAP_BAND = [0.35, 0.65] as const;
 const LINE_GAP_MAX_INK = 3;
 // Fewer gold pixels than this below the gap is art speckle, not a line.
 const MIN_LINE_INK = 30;
+// A glyph spans one line; a column inked down most of the strip is the card's art edge.
+const EDGE_MIN_ROWS = 0.9;
 // About one space at the strip's glyph size.
 const JOINED_LINE_SPACING = 12;
 
@@ -74,8 +76,20 @@ function inkInRow(mask: Mask, y: number): number {
   return ink;
 }
 
+function withoutArtEdges(mask: Mask): Mask {
+  const data = Buffer.from(mask.data);
+  for (let x = 0; x < mask.width; x++) {
+    let ink = 0;
+    for (let y = 0; y < mask.height; y++) if (data[y * mask.width + x] === 0) ink++;
+    if (ink < mask.height * EDGE_MIN_ROWS) continue;
+    for (let y = 0; y < mask.height; y++) data[y * mask.width + x] = 255;
+  }
+  return { ...mask, data };
+}
+
 /** A wrapped name's two lines laid side by side, bottom-aligned; null for one line. */
-export function joinWrappedLines(mask: Mask): Mask | null {
+export function joinWrappedLines(strip: Mask): Mask | null {
+  const mask = withoutArtEdges(strip);
   let gap = -1;
   let gapInk = Infinity;
   const [from, to] = LINE_GAP_BAND;

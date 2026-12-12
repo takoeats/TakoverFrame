@@ -4,11 +4,12 @@
   import EnemySpawnList from "../components/enemies/EnemySpawnList.svelte";
   import WikiButton from "../components/WikiButton.svelte";
   import { loadCodexScans } from "../lib/codexScansLazy.js";
-  import { dropRarityColour, formatDropChance } from "../lib/dropDisplay.js";
+  import { dropRarityColour, formatDropChance, rarityLabel } from "../lib/dropDisplay.js";
   import { normalizeEnemyName } from "../lib/enemies/enemyName.js";
   import { loadEnemyInfo } from "../lib/enemies/enemyInfoLazy.js";
   // Aliased: a store named `tr` makes svelte-check flag every <tr> row as a lowercase component.
-  import { tr as t } from "../lib/i18n.js";
+  import { locale, tr as t, type MessageKey } from "../lib/i18n.js";
+  import { enemyTypeLabel } from "../lib/takover/koEnemyType.js";
   import { invoke, on } from "../lib/ipc.js";
   import { buildWikiUrl } from "../lib/wikiUrl.js";
   import { currentView } from "../stores/app.js";
@@ -26,7 +27,8 @@
   let info = $state<EnemyInfo | null>(null);
   let displayName = $state("");
   let imageUrl = $state<string | null>(null);
-  let factionLabel = $state<string | null>(null);
+  let factionKey = $state<MessageKey | null>(null);
+  const factionLabel = $derived(factionKey ? $t(factionKey) : null);
   let factionPlanets = $state<string[]>([]);
   let tileSetPlanets = $state<string[]>([]);
   let scanned = $state<number | null>(null);
@@ -50,7 +52,7 @@
     info = null;
     displayName = "";
     imageUrl = null;
-    factionLabel = null;
+    factionKey = null;
     factionPlanets = [];
     tileSetPlanets = [];
     scanned = null;
@@ -120,7 +122,7 @@
     if (found && enemies) {
       displayName = target.type ? target.name : found.name;
       imageUrl = codex?.enemyImageUrl(found.image) ?? null;
-      factionLabel = codex?.codexFactionLabel(found.faction) ?? null;
+      factionKey = codex?.codexFactionKey(found.faction) ?? null;
       factionPlanets = enemies.factionSpawnPlanets(found);
       tileSetPlanets = enemies.tileSetSpawnPlanets(found);
       required = found.scans;
@@ -217,7 +219,9 @@
         <h2>{displayName}</h2>
         <div class="detail-tags">
           {#if factionLabel}<span class="detail-tag mastered">{factionLabel}</span>{/if}
-          {#if info?.type}<span class="detail-tag progress">{info.type}</span>{/if}
+          {#if info?.type}<span class="detail-tag progress"
+              >{enemyTypeLabel(info.type, $locale)}</span
+            >{/if}
           {#if info?.baseLevel != null}
             <span class="detail-tag prime">{$t("enemy.baseLevel", { level: info.baseLevel })}</span>
           {/if}
@@ -283,7 +287,7 @@
                     <td class="px-2.5 py-1 text-text-secondary">{row.placeLabel ?? row.place}</td>
                     <td class="whitespace-nowrap px-2.5 py-1 text-right">
                       <span class="font-semibold" style="color:{dropRarityColour(row.rarity)}"
-                        >{row.rarity}</span
+                        >{rarityLabel(row.rarity, $t)}</span
                       >
                       <span class="ml-1.5 text-accent">{formatDropChance(row.chance)}</span>
                     </td>

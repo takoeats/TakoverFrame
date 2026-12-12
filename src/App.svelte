@@ -17,6 +17,7 @@
   import InventoryView from "./views/InventoryView.svelte";
 
   import ModalHost from "./components/ModalHost.svelte";
+  import WfhelperMoveNotice from "./components/takover/WfhelperMoveNotice.svelte";
 
   import { currentView, SETUP_COMPLETED_KEY, statusText } from "./stores/app.js";
   import { parsedItems } from "./stores/data.js";
@@ -418,6 +419,7 @@
 
       {#if $currentView !== "setup"}
         <StatusBar />
+        <WfhelperMoveNotice />
       {/if}
 
       <ModalHost />

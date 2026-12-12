@@ -137,9 +137,17 @@ export function setOverlayLocale(code: unknown): string | null {
 /** A string main renders itself (the tray menu), not an overlay key. These are
  *  outside OVERLAY_MESSAGE_KEYS because no overlay window asks for them, and the
  *  fallback keeps the menu readable if a catalogue ever loses the key. */
-export function mainMessage(key: MessageKey, fallback: string): string {
+export function mainMessage(
+  key: MessageKey,
+  fallback: string,
+  params?: Record<string, string | number>,
+): string {
   const dictionary = DICTIONARIES[activeLocale] ?? DICTIONARIES[DEFAULT_LOCALE];
-  return dictionary[key] ?? DICTIONARIES[DEFAULT_LOCALE][key] ?? fallback;
+  const template = dictionary[key] ?? DICTIONARIES[DEFAULT_LOCALE][key] ?? fallback;
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
 }
 
 interface OverlayMessageBundle {

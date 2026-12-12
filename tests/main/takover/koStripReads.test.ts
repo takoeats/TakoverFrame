@@ -111,6 +111,18 @@ describe("Korean colour strip reads", () => {
       expect(joined!.data[40 + 12]).toBe(255);
     });
 
+    it("ignores an art edge running down the whole strip", () => {
+      const first = "#".repeat(40);
+      const second = "#".repeat(20);
+      const rows = [line(first), line(first), line(first), line(""), line(""), line(second)];
+      rows.push(line(second));
+      while (rows.length < 10) rows.push(line(""));
+      const edged = rows.map((row) => `#.....${row}`);
+      const joined = joinWrappedLines(mask(edged));
+      expect(joined).not.toBeNull();
+      expect(joined!.width).toBe(40 + 12 + 20);
+    });
+
     it("leaves a single line alone", () => {
       const rows = Array.from({ length: 10 }, () => line("#".repeat(40)));
       expect(joinWrappedLines(mask(rows))).toBeNull();

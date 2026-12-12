@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { dropRarityColour, formatDropChance } from "../../../src/lib/dropDisplay.js";
+import { dropRarityColour, formatDropChance, rarityLabel } from "../../../src/lib/dropDisplay.js";
+import type { MessageKey } from "../../../src/lib/i18n.js";
 
 describe("dropRarityColour", () => {
   it("maps every rarity the drop tables spell", () => {
@@ -28,5 +29,18 @@ describe("formatDropChance", () => {
     expect(formatDropChance(null)).toBe("");
     expect(formatDropChance(Number.NaN)).toBe("");
     expect(formatDropChance(Number.POSITIVE_INFINITY)).toBe("");
+  });
+});
+
+describe("rarityLabel", () => {
+  const tr = (key: MessageKey): string => `<${key}>`;
+
+  it("resolves the rarities the drop tables spell through the catalogue", () => {
+    expect(rarityLabel("Common", tr)).toBe("<overlay.reward.rarity.common>");
+    expect(rarityLabel("Legendary", tr)).toBe("<overlay.reward.rarity.legendary>");
+  });
+
+  it("keeps an unknown spelling as the tables wrote it", () => {
+    expect(rarityLabel("Very Common", tr)).toBe("Very Common");
   });
 });

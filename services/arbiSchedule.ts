@@ -17,7 +17,8 @@ import type {
   ArbiScheduleEntry,
   ArbiSchedulePayload,
 } from "../config/shared/arbiScheduleTypes";
-import { arbiOccurrenceKey } from "../config/shared/arbiScheduleTypes";
+import { ARBI_ALERT_KEYS, arbiOccurrenceKey } from "../config/shared/arbiScheduleTypes";
+import { mainMessage } from "../ipc/overlayI18n";
 
 const log = withScope("arbiSchedule");
 
@@ -329,10 +330,20 @@ function _checkAlerts(): void {
     };
 
     const minutesLeft = Math.max(0, Math.round((entry.epochMs - nowMs) / 60_000));
-    const timing = minutesLeft > 0 ? `starts in ~${minutesLeft} min` : "starting now";
+    const timing =
+      minutesLeft > 0
+        ? mainMessage(ARBI_ALERT_KEYS.startsIn, "starts in ~{min} min", { min: minutesLeft })
+        : mainMessage(ARBI_ALERT_KEYS.startingNow, "starting now");
+    const labels = buildArbiLabels([entry]) ?? {};
+    const text = (english: string): string => labels[english] ?? english;
     _deps.notify(
-      "Arbitration Alert",
-      `${entry.mission} on ${entry.node} vs ${entry.faction} - ${timing}.`,
+      mainMessage(ARBI_ALERT_KEYS.title, "Arbitration Alert"),
+      mainMessage(ARBI_ALERT_KEYS.body, "{mission} on {node} vs {faction} - {timing}.", {
+        mission: text(entry.mission),
+        node: text(entry.node),
+        faction: text(entry.faction),
+        timing,
+      }),
     );
   }
   _saveStore();

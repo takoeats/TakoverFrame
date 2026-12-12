@@ -25,6 +25,14 @@ export interface ArbiSchedulePayload {
   labels?: Record<string, string>;
 }
 
+/** Catalogue keys of the bell notification; main resolves them in the UI language. */
+export const ARBI_ALERT_KEYS = {
+  title: "arbisched.alertTitle",
+  body: "arbisched.alertBody",
+  startsIn: "arbisched.alertStartsIn",
+  startingNow: "arbisched.alertStartingNow",
+} as const;
+
 export function arbiOccurrenceKey(entry: Pick<ArbiScheduleEntry, "epochMs" | "nodeId">): string {
   return `${entry.epochMs}:${entry.nodeId}`;
 }

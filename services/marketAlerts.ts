@@ -9,6 +9,9 @@ import * as wfmClient from "./wfmClient";
 import { rivenStatSearchParams } from "./wfmRivenSearch";
 import { getWfmSchedulerHealth } from "./wfmScheduler";
 import { dispatch } from "./notificationChannels";
+import { dropLabeler } from "./dropLabels";
+import { getRivenStatNames } from "./rivenNames";
+import { mainMessage } from "../ipc/overlayI18n";
 import { normalizeErrorMessage } from "../config/shared/errors";
 import { titleCase } from "../config/shared/textNormalize";
 import { titleFromSlug } from "../config/shared/wfm";
@@ -20,6 +23,7 @@ import {
   parseOrderUserName,
 } from "../config/shared/wfmOrders";
 import {
+  MARKET_ALERT_HIT_KEYS,
   DEFAULT_MARKET_ALERT_BINDING,
   MARKET_ALERT_HISTORY_MAX,
   MARKET_ALERT_MAX_RULES,
@@ -412,13 +416,16 @@ function matchRivenAuction(match: RivenAlertMatch, auction: AuctionView): boolea
 }
 
 function rivenStatText(auction: AuctionView): string {
+  const names = getRivenStatNames();
   return auction.attributes
-    .map(
-      (attr) =>
-        // WFM ships a negative as a negative value or as a magnitude; the flag decides.
+    .map((attr) => {
+      const label = titleCase(attr.urlName.replace(/_/g, " "));
+      // WFM ships a negative as a negative value or as a magnitude; the flag decides.
+      return (
         `${attr.positive ? "+" : "-"}${Math.abs(attr.value)}% ` +
-        titleCase(attr.urlName.replace(/_/g, " ")),
-    )
+        (names[label.toLowerCase()] ?? label)
+      );
+    })
     .join(", ");
 }
 
@@ -437,13 +444,26 @@ function rivenHit(rule: MarketAlertRule, auction: AuctionView): MarketAlertHit {
     ruleName: rule.name,
     at: new Date().toISOString(),
     kind: "riven",
-    title: `Riven: ${rule.name}`,
+    title: mainMessage(MARKET_ALERT_HIT_KEYS.rivenTitle, "Riven: {name}", { name: rule.name }),
     detail:
       `${stats ? `${stats} - ` : ""}` +
-      `${auction.platinum}p${auction.bidOnly ? " starting bid" : ""} - ` +
-      `MR${auction.masteryLevel} r${auction.modRank} ` +
-      `${auction.rerolls} rerolls - ${endo} endo` +
-      (ratio !== null ? ` (${ratio.toFixed(1)}/plat)` : ""),
+      mainMessage(
+        MARKET_ALERT_HIT_KEYS.rivenDetail,
+        "{price}p{bid} - MR{mr} r{rank} {rerolls} rerolls - {endo} endo",
+        {
+          price: auction.platinum,
+          bid: auction.bidOnly
+            ? ` ${mainMessage(MARKET_ALERT_HIT_KEYS.startingBid, "starting bid")}`
+            : "",
+          mr: auction.masteryLevel,
+          rank: auction.modRank,
+          rerolls: auction.rerolls,
+          endo,
+        },
+      ) +
+      (ratio !== null
+        ? ` ${mainMessage(MARKET_ALERT_HIT_KEYS.endoPerPlat, "({ratio}/plat)", { ratio: ratio.toFixed(1) })}`
+        : ""),
     url: `https://warframe.market/auction/${auction.id}`,
     platinum: auction.platinum,
     endo,
@@ -529,8 +549,13 @@ function itemHit(
     ruleName: rule.name,
     at: new Date().toISOString(),
     kind: "item",
-    title: `Item: ${rule.name}`,
-    detail: `${verb} ${itemName} ${order.platinum}p x${order.quantity}`,
+    title: mainMessage(MARKET_ALERT_HIT_KEYS.itemTitle, "Item: {name}", { name: rule.name }),
+    detail: mainMessage(MARKET_ALERT_HIT_KEYS.itemDetail, "{verb} {item} {price}p x{qty}", {
+      verb,
+      item: dropLabeler()?.item(itemName) ?? itemName,
+      price: order.platinum,
+      qty: order.quantity,
+    }),
     url: `https://warframe.market/items/${match.itemUrlName}`,
     platinum: order.platinum,
   };
@@ -640,7 +665,10 @@ function recordHits(newHits: MarketAlertHit[]): void {
 
 function notify(rule: MarketAlertRule, newHits: MarketAlertHit[]): void {
   const first = newHits[0];
-  const extra = newHits.length > 1 ? ` (+${newHits.length - 1} more)` : "";
+  const extra =
+    newHits.length > 1
+      ? ` (${mainMessage("common.moreCount", "+{count} more", { count: newHits.length - 1 })})`
+      : "";
   const binding = state().bindings[rule.id] ?? DEFAULT_MARKET_ALERT_BINDING;
   const deliver = _deps?.deliverNative;
   dispatch(
@@ -881,11 +909,16 @@ export async function testFireMarketAlertRule(id: string): Promise<MarketAlertTe
     const detail =
       outcome.hits.length > 0
         ? outcome.hits[0].detail
-        : `no current matches (${outcome.candidates} listings checked)`;
+        : mainMessage(
+            MARKET_ALERT_HIT_KEYS.testNoMatches,
+            "no current matches ({count} listings checked)",
+            { count: outcome.candidates },
+          );
+    const title = mainMessage(MARKET_ALERT_HIT_KEYS.testTitle, "Test: {name}", { name: rule.name });
     const deliver = _deps?.deliverNative;
     dispatch(
-      { source: "marketAlerts", title: `Test: ${rule.name}`, body: detail },
-      deliver ? () => deliver(`Test: ${rule.name}`, detail) : undefined,
+      { source: "marketAlerts", title, body: detail },
+      deliver ? () => deliver(title, detail) : undefined,
     );
     return { ok: true, matches: outcome.hits.length, detail };
   } catch (err) {

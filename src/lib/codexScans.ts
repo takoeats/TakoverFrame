@@ -4,6 +4,7 @@ import {
   CODEX_SCAN_REQUIREMENTS,
 } from "../data/codexScanRequirements.js";
 import type { CodexScanEntry } from "../../config/shared/codexTypes.js";
+import type { MessageKey } from "./i18n.js";
 
 export interface CodexRow {
   type: string;
@@ -19,26 +20,26 @@ export interface CodexRow {
 export type CodexSortKey = "name" | "scans" | "progress";
 
 /** Wiki partition keys in the order the in-game codex lists factions. */
-export const CODEX_FACTIONS: Array<{ key: string; label: string }> = [
-  { key: "grineer", label: "Grineer" },
-  { key: "corpus", label: "Corpus" },
-  { key: "infestation", label: "Infested" },
-  { key: "orokin", label: "Orokin" },
-  { key: "sentient", label: "Sentient" },
-  { key: "narmer", label: "Narmer" },
-  { key: "themurmur", label: "The Murmur" },
-  { key: "techrot", label: "Techrot" },
-  { key: "scaldra", label: "Scaldra" },
-  { key: "anarchs", label: "Anarchs" },
-  { key: "stalker", label: "Stalker" },
-  { key: "unaffiliated", label: "Unaffiliated" },
-  { key: "wildlife", label: "Wildlife" },
-  { key: "objects", label: "Objects" },
-  { key: "lore", label: "Fragments" },
+export const CODEX_FACTIONS: Array<{ key: string; labelKey: MessageKey }> = [
+  { key: "grineer", labelKey: "codex.faction.grineer" },
+  { key: "corpus", labelKey: "codex.faction.corpus" },
+  { key: "infestation", labelKey: "codex.faction.infestation" },
+  { key: "orokin", labelKey: "codex.faction.orokin" },
+  { key: "sentient", labelKey: "codex.faction.sentient" },
+  { key: "narmer", labelKey: "codex.faction.narmer" },
+  { key: "themurmur", labelKey: "codex.faction.themurmur" },
+  { key: "techrot", labelKey: "codex.faction.techrot" },
+  { key: "scaldra", labelKey: "codex.faction.scaldra" },
+  { key: "anarchs", labelKey: "codex.faction.anarchs" },
+  { key: "stalker", labelKey: "codex.faction.stalker" },
+  { key: "unaffiliated", labelKey: "codex.faction.unaffiliated" },
+  { key: "wildlife", labelKey: "codex.faction.wildlife" },
+  { key: "objects", labelKey: "codex.faction.objects" },
+  { key: "lore", labelKey: "codex.faction.lore" },
 ];
 
-export function codexFactionLabel(key: string | null): string | null {
-  return CODEX_FACTIONS.find((faction) => faction.key === key)?.label ?? null;
+export function codexFactionKey(key: string | null): MessageKey | null {
+  return CODEX_FACTIONS.find((faction) => faction.key === key)?.labelKey ?? null;
 }
 
 const ENEMY_IMAGE_BASE = "https://assets.wfhelper.com/enemies/";

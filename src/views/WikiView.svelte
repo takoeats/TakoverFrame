@@ -11,7 +11,7 @@
   import { canonicalSyndicateKey } from "../lib/bountyRewards.js";
   import { buildItemNameIndex } from "../lib/componentResolution.js";
   import { loadCodexScans } from "../lib/codexScansLazy.js";
-  import { dropRarityColour, formatDropChance } from "../lib/dropDisplay.js";
+  import { dropRarityColour, formatDropChance, rarityLabel } from "../lib/dropDisplay.js";
   import { loadEnemyInfo } from "../lib/enemies/enemyInfoLazy.js";
   import {
     relicGroupForDisplayName,
@@ -131,13 +131,14 @@
   let spawnInfo: EnemyInfo | null = null;
   let spawnTileSetPlanets: string[] = [];
   let spawnFactionPlanets: string[] = [];
-  let spawnFactionLabel: string | null = null;
+  let spawnFactionKey: MessageKey | null = null;
+  $: spawnFactionLabel = spawnFactionKey ? $t(spawnFactionKey) : null;
 
   function clearSpawn(): void {
     spawnInfo = null;
     spawnTileSetPlanets = [];
     spawnFactionPlanets = [];
-    spawnFactionLabel = null;
+    spawnFactionKey = null;
   }
 
   async function resolveSpawn(
@@ -164,7 +165,7 @@
     spawnInfo = found;
     spawnTileSetPlanets = enemies.tileSetSpawnPlanets(found);
     spawnFactionPlanets = enemies.factionSpawnPlanets(found);
-    spawnFactionLabel = codex?.codexFactionLabel(found.faction) ?? null;
+    spawnFactionKey = codex?.codexFactionKey(found.faction) ?? null;
   }
 
   function openSpawnEnemy(): void {
@@ -504,7 +505,7 @@
                     >
                   {:else}
                     <span class="font-semibold" style="color:{dropRarityColour(row.rarity)}"
-                      >{row.rarity}</span
+                      >{rarityLabel(row.rarity, $t)}</span
                     >
                     <span class="ml-1.5 text-accent">{formatDropChance(row.chance)}</span>
                   {/if}

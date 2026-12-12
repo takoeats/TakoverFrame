@@ -4,6 +4,7 @@ import zlib from "node:zlib";
 import { dialog, shell } from "electron";
 import { assertMainRendererSender, handleAuthorized } from "./ipcSecurity";
 import ctx from "./context";
+import { mainMessage } from "./overlayI18n";
 import { forceEeLogPoll } from "../services/eeLogMonitor";
 import type { ScopedLogger } from "../services/logger";
 import { normalizeRunNotes, normalizeRunTags } from "../services/runAnnotations";
@@ -149,7 +150,9 @@ export function registerRunTrackerIpc<
     // Plain .log so the export can go straight back into any EE.log analyzer.
     const result = await dialog.showSaveDialog(ctx.mainWindow, {
       defaultPath: `${spec.exportBaseName(runId)}.log`,
-      filters: [{ name: "EE.log segment", extensions: ["log"] }],
+      filters: [
+        { name: mainMessage("common.logSegmentFilter", "EE.log segment"), extensions: ["log"] },
+      ],
     });
     if (result.canceled || !result.filePath) return { ok: false };
     try {
@@ -165,10 +168,10 @@ export function registerRunTrackerIpc<
     const empty: ImportResultShape<TRunsPayload> = { imported: [], skipped: 0 };
     if (!ctx.mainWindow) return empty;
     const result = await dialog.showOpenDialog(ctx.mainWindow, {
-      title: "Import EE.log",
+      title: mainMessage("common.importLogTitle", "Import EE.log"),
       filters: [
         { name: "EE.log", extensions: ["log", "txt"] },
-        { name: "All files", extensions: ["*"] },
+        { name: mainMessage("common.allFiles", "All files"), extensions: ["*"] },
       ],
       properties: ["openFile"],
     });

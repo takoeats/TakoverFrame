@@ -1,4 +1,5 @@
 import ctx from "./context";
+import { mainMessage } from "./overlayI18n";
 import { assertMainRendererSender, handleAuthorized } from "./ipcSecurity";
 import {
   hasInventoryShape,
@@ -641,9 +642,9 @@ function register(): void {
     // just seeds it while the helper keeps refreshing.
     const source: JsonInventorySource = raw === "manual" ? "manual" : "helper";
     const openOptions: import("electron").OpenDialogOptions = {
-      title: "Select warframe-api-helper inventory JSON",
+      title: mainMessage("setup.inventoryPickTitle", "Select warframe-api-helper inventory JSON"),
       defaultPath: path.join(process.cwd(), "api-inventory-data", "inventory.json"),
-      filters: [{ name: "JSON Files", extensions: ["json"] }],
+      filters: [{ name: mainMessage("common.jsonFiles", "JSON Files"), extensions: ["json"] }],
       properties: ["openFile"],
     };
     const result = ctx.mainWindow

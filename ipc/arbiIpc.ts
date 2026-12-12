@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { dialog } from "electron";
 import { assertMainRendererSender, handleAuthorized } from "./ipcSecurity";
 import ctx from "./context";
+import { mainMessage } from "./overlayI18n";
 import { asRunId, registerRunTrackerIpc } from "./runTrackerIpc";
 import * as arbiRunTracker from "../services/arbiRunTracker";
 import { importEeLog } from "../services/arbiLogImporter";
@@ -96,7 +97,7 @@ function register(): void {
       }
       const result = await dialog.showSaveDialog(ctx.mainWindow, {
         defaultPath: `${exportBaseName(runId)}.png`,
-        filters: [{ name: "PNG image", extensions: ["png"] }],
+        filters: [{ name: mainMessage("common.pngImageFilter", "PNG image"), extensions: ["png"] }],
       });
       if (result.canceled || !result.filePath) return { ok: false };
       try {

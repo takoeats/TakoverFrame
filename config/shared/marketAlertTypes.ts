@@ -12,6 +12,18 @@ export const MARKET_ALERT_MAX_NAME_CHARS = 60;
 export const MARKET_ALERT_MAX_ATTRIBUTES = 8;
 export const MARKET_ALERT_MAX_STAT_BOUNDS = 8;
 export const MARKET_ALERT_HISTORY_MAX = 500;
+
+/** Catalogue keys of a hit's stored title and detail; main resolves them in the UI language. */
+export const MARKET_ALERT_HIT_KEYS = {
+  rivenTitle: "marketAlerts.hitTitleRiven",
+  itemTitle: "marketAlerts.hitTitleItem",
+  testTitle: "marketAlerts.hitTitleTest",
+  rivenDetail: "marketAlerts.hitRivenDetail",
+  startingBid: "marketAlerts.hitStartingBid",
+  endoPerPlat: "marketAlerts.hitEndoPerPlat",
+  itemDetail: "marketAlerts.hitItemDetail",
+  testNoMatches: "marketAlerts.testNoMatches",
+} as const;
 export const MARKET_ALERT_MIN_COOLDOWN_MINUTES = 5;
 export const MARKET_ALERT_MAX_COOLDOWN_MINUTES = 24 * 60;
 export const MARKET_ALERT_DEFAULT_COOLDOWN_MINUTES = 60;

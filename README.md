@@ -1,5 +1,13 @@
 # TakoverFrame
 
+> **WFHelper로 옮겨 주세요.** 한국어 지원(한국어 UI, 한국어 균열 보상 인식)이 WFHelper 2.2.0에 정식으로
+> 들어갔습니다. TakoverFrame은 더 이상 업데이트되지 않으니
+> [WFHelper 최신 릴리스](https://github.com/SunlessDantes/WFHelper/releases/latest)를 받아 주세요.
+> 그동안 써 주셔서 감사합니다!
+>
+> **Please move to WFHelper.** Korean support is part of WFHelper since 2.2.0, and TakoverFrame
+> will not get further updates.
+
 워프레임 비공식 도우미 앱 [WFHelper](https://github.com/WFHelper/WFHelper)를 **한국어 게임
 클라이언트**에서 쓸 수 있게 만든 포크입니다. 인벤토리를 읽어 warframe.market 실시간 시세로 가격을
 매기고, 화면의 성유물 보상을 인식하며, EE.log로 중재 기록을 추적합니다.
